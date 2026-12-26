@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Bun is the package manager (bun.lock); don't commit other lockfiles
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build output
+dist/
+.output/
+.vercel/
+.nitro/
+.tanstack/
+.vinxi/
+.wrangler/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Tests, caches and logs
+coverage/
+.cache/
+.eslintcache
+*.log
+
+# Editor and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
