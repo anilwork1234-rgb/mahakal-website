@@ -16,7 +16,9 @@ export default defineConfig({
     resolve: {
       // tr46 imports "punycode/". Nitro otherwise appends that slash to its
       // punycode.mjs compatibility shim, which Rolldown cannot load.
-      alias: { "punycode/": createRequire(import.meta.url).resolve("punycode") },
+      alias: {
+        "punycode/": createRequire(import.meta.url).resolve("punycode"),
+      },
     },
   },
   tanstackStart: {

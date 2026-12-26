@@ -1,6 +1,9 @@
 // Created by the Lovable Auth integration. Edit to tune SDK options; it is
 // only re-created when deleted.
-import { createAuthServer, type AuthServer } from "@lovable.dev/lovable-auth-js/server";
+import {
+  createAuthServer,
+  type AuthServer,
+} from "@lovable.dev/lovable-auth-js/server";
 
 import { AUTH_SETUP } from "@/integrations/auth/setup";
 
