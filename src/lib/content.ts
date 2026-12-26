@@ -29,10 +29,6 @@ export const defaultSettings: SiteSettings = {
   telegram: "",
   siteUrl: "",
 };
-export const ownerId = "5070ec81-debf-49f0-9d3c-eea422864c87";
-export function isOwner(id: string | undefined) {
-  return id === ownerId;
-}
 export function pageHead(
   page: ContentPage | undefined,
   path: string,

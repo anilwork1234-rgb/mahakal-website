@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  isOwner,
-  ownerId,
-  pageSchema,
-  settingsSchema,
-  pageHead,
-} from "@/lib/content";
+import { pageSchema, settingsSchema, pageHead } from "@/lib/content";
 import { seedPages } from "@/lib/seed-content";
-describe("Owner-only administration", () => {
-  it("authorizes the website owner", () => expect(isOwner(ownerId)).toBe(true));
-  it("rejects other and signed-out users", () => {
-    expect(isOwner("another-user")).toBe(false);
-    expect(isOwner(undefined)).toBe(false);
-  });
-});
 describe("Content management", () => {
   it("accepts the reference page data", () =>
     seedPages.forEach((p) =>

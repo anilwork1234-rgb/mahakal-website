@@ -1,12 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  SignInButton,
-  SignOutButton,
-  ManageAccountButton,
-} from "@lovable.dev/lovable-auth-js";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import {
   LayoutDashboard,
   FileText,
@@ -20,19 +15,12 @@ import {
   Globe,
   Database,
 } from "lucide-react";
-import { lovable } from "@/integrations/lovable-client";
+import { getOwner, signIn, signOut } from "@/lib/auth.functions";
 import { getAdminSite, savePage, saveSettings } from "@/lib/content.functions";
-import { isOwner, type ContentPage, type SiteSettings } from "@/lib/content";
+import { type ContentPage, type SiteSettings } from "@/lib/content";
 import { Markdown } from "@/components/site";
 export const Route = createFileRoute("/admin")({
-  validateSearch: (
-    s: Record<string, unknown>,
-  ): { error?: string; error_description?: string } => ({
-    ...(typeof s["error"] === "string" ? { error: s["error"] } : {}),
-    ...(typeof s["error_description"] === "string"
-      ? { error_description: s["error_description"] }
-      : {}),
-  }),
+  loader: () => getOwner(),
   head: () => ({
     meta: [
       { title: "Content Studio | Mahakal" },
@@ -47,11 +35,39 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 function Admin() {
-  const { data: session, isPending } = lovable.auth.useSession();
+  const owner = Route.useLoaderData();
   const router = useRouter();
-  const search = Route.useSearch();
+  const queryClient = useQueryClient();
+  const login = useServerFn(signIn);
+  const logout = useServerFn(signOut);
   const [authError, setAuthError] = useState("");
-  if (!session)
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setAuthError("");
+    try {
+      const result = await login({
+        data: {
+          email: String(form.get("email") ?? ""),
+          password: String(form.get("password") ?? ""),
+        },
+      });
+      if (result.ok) await router.invalidate();
+      else setAuthError(result.message);
+    } catch {
+      setAuthError("Sign-in did not complete. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const leave = async () => {
+    await logout();
+    queryClient.removeQueries({ queryKey: ["admin-site"] });
+    await router.invalidate();
+  };
+  if (!owner)
     return (
       <main className="admin-login">
         <div>
@@ -66,27 +82,30 @@ function Admin() {
             Sign in with the website owner's account to manage pages, content
             and search settings.
           </p>
-          <SignInButton
-            client={lovable.auth}
-            callbackURL="/admin"
-            errorCallbackURL="/admin"
-            locale="en"
-            onSignedIn={() => {
-              void router.invalidate();
-            }}
-            onError={(e) => setAuthError(e.message)}
-          >
-            <button className="gold-button">
-              {isPending ? "Checking session…" : "Sign in to admin"}
+          <form method="post" onSubmit={submit}>
+            <label>
+              Email
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <button className="gold-button" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in to admin"}
             </button>
-          </SignInButton>
-          {(authError || search.error) && (
-            <p role="alert">
-              {authError ||
-                search.error_description ||
-                "Sign-in did not complete. Please try again."}
-            </p>
-          )}
+          </form>
+          {authError && <p role="alert">{authError}</p>}
           <Link className="text-link" to="/">
             ← Back to website
           </Link>
@@ -110,18 +129,7 @@ function Admin() {
         <div className="sidebar-bottom">
           <ShieldCheck size={18} />
           <span>Private owner workspace</span>
-          <ManageAccountButton client={lovable.auth} locale="en">
-            <button>Manage account</button>
-          </ManageAccountButton>
-          <SignOutButton
-            client={lovable.auth}
-            callbackURL="/"
-            onSignedOut={() => {
-              void router.invalidate();
-            }}
-          >
-            <button>Sign out</button>
-          </SignOutButton>
+          <button onClick={() => void leave()}>Sign out</button>
         </div>
       </aside>
       <main className="admin-main">
@@ -129,21 +137,9 @@ function Admin() {
           <span>
             <LayoutDashboard size={16} /> Workspace / <b>Overview</b>
           </span>
-          <span className="user-pill">
-            {session.user.name || session.user.email || "Website owner"}
-          </span>
+          <span className="user-pill">{owner.email}</span>
         </header>
-        {isOwner(session.user.id) ? (
-          <Workspace />
-        ) : (
-          <div className="admin-heading">
-            <h1>Owner access required</h1>
-            <p>
-              You are signed in, but this account is not authorized to edit the
-              website.
-            </p>
-          </div>
-        )}
+        <Workspace />
       </main>
     </div>
   );

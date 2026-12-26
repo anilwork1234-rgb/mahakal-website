@@ -1,8 +1,6 @@
 import { MongoClient } from "mongodb";
-import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import {
   defaultSettings,
-  isOwner,
   type ContentPage,
   type SiteSettings,
 } from "./content";
@@ -21,15 +19,39 @@ async function database() {
   await client.connect();
   return { client, db: client.db(process.env["MONGODB_DB"] || "mahakal") };
 }
-export async function requireOwner() {
-  setResponseHeader("Cache-Control", "private, no-store");
-  const { lovable } = await import("@/integrations/lovable.server");
-  const session = await lovable.auth.getClientSession({
-    request: getRequest(),
-  });
-  if (!session || !isOwner(session.user.id))
-    throw new Error("Only the website owner can manage content.");
-  return session;
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+type SignInAttempts = { _id: string; count: number; expiresAt: Date };
+
+/** Counts a sign-in attempt and returns the total in the current 15-minute window. */
+export async function countSignInAttempt(ip: string) {
+  if (!process.env["MONGODB_URI"]) return 0;
+  const { client, db } = await database();
+  try {
+    const attempts = db.collection<SignInAttempts>("signin_attempts");
+    await attempts.deleteMany({ expiresAt: { $lte: new Date() } });
+    const entry = await attempts.findOneAndUpdate(
+      { _id: ip },
+      {
+        $inc: { count: 1 },
+        $setOnInsert: { expiresAt: new Date(Date.now() + ATTEMPT_WINDOW_MS) },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    return entry?.count ?? 1;
+  } finally {
+    await client.close();
+  }
+}
+export async function clearSignInAttempts(ip: string) {
+  if (!process.env["MONGODB_URI"]) return;
+  const { client, db } = await database();
+  try {
+    await db
+      .collection<SignInAttempts>("signin_attempts")
+      .deleteOne({ _id: ip });
+  } finally {
+    await client.close();
+  }
 }
 export async function readSite(includeDrafts = false) {
   if (!process.env["MONGODB_URI"])

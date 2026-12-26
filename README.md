@@ -21,17 +21,17 @@ This ZIP deliberately includes no `.env`, passwords, keys, database connection s
 
 - `MONGODB_URI`: your MongoDB Atlas driver connection string. Create a least-privileged database user with read/write access to the application's database, then copy the driver string from Atlas → Database → Connect → Drivers. Restrict network access to the hosting environment where possible; do not indiscriminately allow every IP.
 - `MONGODB_DB`: optional database name, default `mahakal`.
-- `LOVABLE_AUTH_CLIENT_ID`, `LOVABLE_AUTH_CLIENT_SECRET`, `LOVABLE_AUTH_TENANT_ID`, `LOVABLE_AUTH_SECRET`: provisioned authentication configuration. These are not bundled in the ZIP. The exported authentication requires valid credentials and an allowed callback origin for the deployment; Vercel login has not been verified.
-- `VITE_LOVABLE_AUTH_CLIENT_ID`, `VITE_LOVABLE_AUTH_TENANT_ID`: matching non-secret browser identifiers from this app's authentication configuration.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters): the owner's sign-in for `/admin`.
+- `SESSION_SECRET` (at least 32 random characters): protects the sign-in cookie.
 
-The current authorized owner ID is defined in `src/lib/content.ts` and belongs to this project's owner. Do not authorize the first registrant or rely on a browser-provided role. When moving to a different authentication tenant, an administrator must explicitly provision and authorize the correct user ID.
+Changing any of these three and redeploying signs out every session. After 10 sign-in attempts from one address, further attempts are blocked for up to 15 minutes (this needs MongoDB).
 
 ## Vercel
 
 1. Extract the source ZIP and put the files in your own repository, without any secret files.
 2. Import that repository into Vercel as an Other framework project.
 3. Use `bun install` as the install command and `bun run build` as the build command. The Vite configuration explicitly selects Nitro's `vercel` preset outside Lovable. Nitro produces Vercel Build Output API artifacts.
-4. Add the environment variables above privately in Vercel project settings. Authentication credentials and callback registration are required; they are NOT provided by this ZIP.
+4. Add the environment variables above privately in Vercel project settings. All three admin sign-in values are required to use `/admin`.
 5. Deploy, check the public pages, then verify owner sign-in at `/admin` and one save/reload flow. Live Vercel deployment and MongoDB writes have not been tested in this delivery.
 6. In the admin settings add your real public HTTPS website address and verified support contact details.
 
