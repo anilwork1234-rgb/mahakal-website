@@ -14,6 +14,8 @@ import { Header, Footer, WhatsAppChat } from "@/components/site";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
+const GTM_ID = "GTM-5LJT88GZ";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -109,6 +111,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "icon", href: "/favicon.png", type: "image/png" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       ],
+      // Google Analytics (GA4) is configured inside this GTM container, so don't add a separate
+      // gtag.js snippet: page views would be counted twice.
+      scripts: [
+        {
+          children:
+            "window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});",
+        },
+        {
+          src: `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`,
+          async: true,
+        },
+      ],
     }),
     shellComponent: RootShell,
     component: RootComponent,
@@ -124,6 +138,15 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+            title="Google Tag Manager"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         {children}
         <Scripts />
       </body>
